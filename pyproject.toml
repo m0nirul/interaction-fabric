@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=42", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "interaction-fabric"
+version = "0.1.0"
+description = "A Python framework for dynamically crafting and managing multi-step API workflows with conditional logic and user prompts."
+authors = [
+	{ name = "Your Name", email = "your.email@example.com" }
+]
+license = { file = "LICENSE" }
+dependencies = [
+	"requests>=2.31.0",
+	"rich>=13.6.0"
+]
+readme = "README.md"
+requires-python = ">=3.8"
+
+[tool.setuptools.packages.find]
+where = ["interaction_fabric"]
