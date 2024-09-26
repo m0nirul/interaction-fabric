@@ -1,57 +1,66 @@
 # interaction-fabric
 
-A Python framework for dynamically crafting and managing multi-step API workflows with conditional logic and user prompts. Streamline complex, adaptive API-driven processes for automation, forms, or digital assistants.
+A Python framework for dynamically crafting and managing multi-step API workflows with conditional logic and user prompts.
 
 ## Features
-- Visual and code-based workflow designer with conditional branching
+- Visual and code-based workflow designer supporting conditional branching
 - Real-time API chaining and data aggregation
-- Built-in user prompt system for interactive workflows
+- Built-in user prompt system allowing external data or decisions to modulate workflow execution
 
 ## Installation
 
-Clone the repository:
-
-	git clone https://github.com/your-org/interaction-fabric.git
-	cd interaction-fabric
-
-Install dependencies (recommended using a virtual environment):
-
-	python3 -m venv venv
-	source venv/bin/activate
-	pip install -r requirements.txt
-
-Or install as a package:
-
-	pip install .
+```bash
+pip install interaction-fabric
+```
 
 ## Usage
 
-Create a workflow script (example_workflow.py):
+### Creating a Workflow
 
 ```python
-from interaction_fabric.core import Workflow, Step, APICallStep, UserPromptStep
+from interaction_fabric.workflow import Workflow
+from interaction_fabric.api_client import APIClient
+from interaction_fabric.prompts import UserPrompt
 
-workflow = Workflow(steps=[
-	APICallStep(api_url='https://api.example.com/data', output_key='step1_data'),
-	UserPromptStep(prompt='Should we proceed?', output_key='decision'),
-	Step(
-		condition=lambda ctx: ctx['decision'] == 'yes',
-		steps=[APICallStep(api_url='https://api.example.com/next', output_key='step2_data')]
-	)
-])
+client = APIClient(base_url="https://api.example.com")
 
-result = workflow.run()
+# Step functions
+def step1(context):
+    response = client.get("/resource", params={"id": context["input_id"]})
+    return {"resource": response.json()}
+
+step2_prompt = UserPrompt(
+    message="Would you like to proceed to next step?",
+    options=["yes", "no"]
+)
+
+def step2(context):
+    if context["step2_prompt"] == "yes":
+        return {"status": "proceed"}
+    return {"status": "halt"}
+
+workflow = Workflow()
+workflow.add_step("fetch_resource", step1)
+workflow.add_prompt("step2_prompt", step2_prompt)
+workflow.add_step("decision", step2, condition=lambda ctx: True)
+
+result = workflow.run({"input_id": 123})
 print(result)
 ```
 
-Run the workflow:
+### Designing with Conditional Branching
 
-	python example_workflow.py
+```python
+# Add a step with custom condition
+workflow.add_step(
+    "conditional_action",
+    lambda ctx: {"action_taken": ctx["status"] == "proceed"},
+    condition=lambda ctx: ctx["status"] == "proceed"
+)
+```
 
-## Project Structure
-- `interaction_fabric/` – Core modules and workflow engine
-- `requirements.txt` – Python dependencies
-- `setup.py` and `pyproject.toml` – Packaging/configuration
+See more examples in the documentation.
 
 ## License
-MIT License
+
+MIT
