@@ -10,57 +10,58 @@ A Python framework for dynamically crafting and managing multi-step API workflow
 ## Installation
 
 ```bash
-pip install interaction-fabric
+pip install -e .
 ```
 
-## Usage
-
-### Creating a Workflow
+## Quick Start
 
 ```python
 from interaction_fabric.workflow import Workflow
 from interaction_fabric.api_client import APIClient
 from interaction_fabric.prompts import UserPrompt
 
-client = APIClient(base_url="https://api.example.com")
+api_client = APIClient()
 
-# Step functions
-def step1(context):
-    response = client.get("/resource", params={"id": context["input_id"]})
-    return {"resource": response.json()}
+workflow = Workflow([
+    {
+        'step': 'get_user',
+        'action': lambda ctx: api_client.get('/users', params={'id': ctx['user_id']}),
+        'next': lambda result, ctx: 'ask_continue' if result['active'] else 'end',
+    },
+    {
+        'step': 'ask_continue',
+        'action': lambda ctx: UserPrompt.ask('Continue with workflow?'),
+        'next': lambda result, ctx: 'process_data' if result else 'end',
+    },
+    {
+        'step': 'process_data',
+        'action': lambda ctx: api_client.post('/process', json=ctx['user_data']),
+        'next': 'end',
+    },
+    {
+        'step': 'end',
+        'action': lambda ctx: print('Workflow ended'),
+    }
+])
 
-step2_prompt = UserPrompt(
-    message="Would you like to proceed to next step?",
-    options=["yes", "no"]
-)
-
-def step2(context):
-    if context["step2_prompt"] == "yes":
-        return {"status": "proceed"}
-    return {"status": "halt"}
-
-workflow = Workflow()
-workflow.add_step("fetch_resource", step1)
-workflow.add_prompt("step2_prompt", step2_prompt)
-workflow.add_step("decision", step2, condition=lambda ctx: True)
-
-result = workflow.run({"input_id": 123})
-print(result)
+workflow.run({'user_id': 42})
 ```
 
-### Designing with Conditional Branching
+## Workflow Designer (Visual)
+To launch the visual workflow designer:
 
 ```python
-# Add a step with custom condition
-workflow.add_step(
-    "conditional_action",
-    lambda ctx: {"action_taken": ctx["status"] == "proceed"},
-    condition=lambda ctx: ctx["status"] == "proceed"
-)
+from interaction_fabric.visualizer import launch_designer
+
+launch_designer()
 ```
 
-See more examples in the documentation.
+You can drag and drop steps, define conditional branches, and preview real-time execution.
 
-## License
+## Documentation
+- [API Reference](docs/api.md)
+- [Workflow Patterns](docs/patterns.md)
+- [Extending Prompts](docs/prompts.md)
 
-MIT
+## Contributing
+Feel free to open issues or submit PRs for bugs, features, or improvements.
